@@ -111,6 +111,13 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>
           <version>${version.surefire}</version>
+          <configuration>
+            <!-- Tests log through ParleyLogger (parley-logging, a test dependency of the module): quiet by
+                 default, so only errors show. A test that needs more sets parley.log.level[.name] itself. -->
+            <systemPropertyVariables>
+              <parley.log.level>ERROR</parley.log.level>
+            </systemPropertyVariables>
+          </configuration>
         </plugin>
         <!-- Integration tests (*IT) run by mvn verify. A module that has them adds the plugin to its
              own <build><plugins> with the integration-test and verify goals. -->
