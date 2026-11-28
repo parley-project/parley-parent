@@ -97,6 +97,15 @@
     <!-- 4.9 and later read the class files of JDK 25; 4.8 fails on them -->
     <version.spotbugs>4.9.8.5</version.spotbugs>
     <version.surefire>3.5.2</version.surefire>
+    <version.antrun>3.1.0</version.antrun>
+    <version.dependency>3.8.1</version.dependency>
+    <!-- fsh plugin modules (see maven-antrun-plugin in pluginManagement): where the plugin jar is copied by
+         mvn package, the jar to copy and the name it gets there. A module overrides source or name when
+         its plugin jar is not the shaded -plugin jar. -->
+    <parley.fsh.plugins.dir>${user.home}/.parley/fsh/plugins</parley.fsh.plugins.dir>
+    <parley.fsh.plugins.skipInstall>false</parley.fsh.plugins.skipInstall>
+    <parley.fsh.plugin.source>${project.build.directory}/${project.build.finalName}-plugin.jar</parley.fsh.plugin.source>
+    <parley.fsh.plugin.name>${project.artifactId}</parley.fsh.plugin.name>
   </properties>
 
   <build>
@@ -188,6 +197,39 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-enforcer-plugin</artifactId>
           <version>${version.enforcer}</version>
+        </plugin>
+        <!-- Copies an fsh plugin's jar to the user's plugin folder (~/.parley/fsh/plugins) when it is packaged,
+             under a stable name (NAME.jar) so a new version replaces the old one instead of being loaded
+             beside it. A plugin module adds this plugin (groupId and artifactId only) to its own
+             <build><plugins>. Skip with -Dparley.fsh.plugins.skipInstall=true (CI, release builds);
+             -Dparley.fsh.plugins.dir=DIR copies somewhere else. -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-antrun-plugin</artifactId>
+          <version>${version.antrun}</version>
+          <executions>
+            <execution>
+              <id>install-fsh-plugin</id>
+              <phase>package</phase>
+              <goals>
+                <goal>run</goal>
+              </goals>
+              <configuration>
+                <skip>${parley.fsh.plugins.skipInstall}</skip>
+                <target>
+                  <mkdir dir="${parley.fsh.plugins.dir}" />
+                  <copy file="${parley.fsh.plugin.source}"
+                    tofile="${parley.fsh.plugins.dir}/${parley.fsh.plugin.name}.jar" overwrite="true" />
+                  <echo message="fsh plugin installed: ${parley.fsh.plugins.dir}/${parley.fsh.plugin.name}.jar" />
+                </target>
+              </configuration>
+            </execution>
+          </executions>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-dependency-plugin</artifactId>
+          <version>${version.dependency}</version>
         </plugin>
       </plugins>
     </pluginManagement>
