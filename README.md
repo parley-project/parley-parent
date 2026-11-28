@@ -27,6 +27,15 @@ protocols. Every Parley module inherits from it, so the common settings live in 
 </properties>
 ```
 
+## fsh plugin modules
+
+A module that builds an fsh plugin jar adds `maven-antrun-plugin` to its `<build><plugins>` (group and
+artifact only; the configuration is in this parent). `mvn package` then copies the jar to
+`~/.parley/fsh/plugins` as `NAME.jar`, where NAME is the artifactId, so a new version replaces the old
+one instead of being loaded beside it. The jar copied is the shaded `-plugin` jar; a module whose
+plugin is its plain jar sets `parley.fsh.plugin.source`, and `parley.fsh.plugin.name` changes NAME.
+`-Dparley.fsh.plugins.skipInstall=true` turns the copy off (CI, release builds); `-Dparley.fsh.plugins.dir=DIR` copies somewhere else.
+
 ## Releasing
 
 A release is two separate steps, and a module can do either or both:
