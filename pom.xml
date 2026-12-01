@@ -89,6 +89,8 @@
     <version.deploy>3.1.4</version.deploy>
     <version.enforcer>3.5.0</version.enforcer>
     <version.failsafe>3.5.2</version.failsafe>
+    <!-- 9.x needs Maven 3.6.3 (the minimum enforced below) and Java 11; 10.x needs Maven 3.9 -->
+    <version.git-commit-id>9.2.0</version.git-commit-id>
     <version.gpg>3.2.7</version.gpg>
     <version.jacoco>0.8.15</version.jacoco>
     <version.jar>3.4.2</version.jar>
@@ -134,6 +136,38 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-failsafe-plugin</artifactId>
           <version>${version.failsafe}</version>
+        </plugin>
+        <!-- Build info: each jar module records the commit, project version and build time it was built from
+             in META-INF/parley/build-info/<artifactId>.properties (BuildInfo in parley-core reads it). One
+             file per artifact, so a shaded jar keeps the file of every module in it. Only the properties
+             below are written: the plugin's default output also has user names and e-mail addresses, which
+             must not go into a jar published to Maven Central. -->
+        <plugin>
+          <groupId>io.github.git-commit-id</groupId>
+          <artifactId>git-commit-id-maven-plugin</artifactId>
+          <version>${version.git-commit-id}</version>
+          <configuration>
+            <generateGitPropertiesFile>true</generateGitPropertiesFile>
+            <generateGitPropertiesFilename>${project.build.outputDirectory}/META-INF/parley/build-info/${project.artifactId}.properties</generateGitPropertiesFilename>
+            <includeOnlyProperties>
+              <includeOnlyProperty>^git\.build\.version$</includeOnlyProperty>
+              <includeOnlyProperty>^git\.build\.time$</includeOnlyProperty>
+              <includeOnlyProperty>^git\.commit\.id\.full$</includeOnlyProperty>
+              <includeOnlyProperty>^git\.commit\.id\.abbrev$</includeOnlyProperty>
+              <includeOnlyProperty>^git\.commit\.time$</includeOnlyProperty>
+              <includeOnlyProperty>^git\.dirty$</includeOnlyProperty>
+            </includeOnlyProperties>
+            <!-- full: the full hash is git.commit.id.full (the default, flat, calls it git.commit.id) -->
+            <commitIdGenerationMode>full</commitIdGenerationMode>
+            <dateFormat>yyyy-MM-dd'T'HH:mm:ssXXX</dateFormat>
+            <dateFormatTimeZone>UTC</dateFormatTimeZone>
+            <!-- A source zip or a CI checkout without .git still builds; BuildInfo reports unknown then -->
+            <failOnNoGitDirectory>false</failOnNoGitDirectory>
+            <failOnUnableToExtractRepoInfo>false</failOnUnableToExtractRepoInfo>
+            <!-- pom-packaged modules (this parent, the BOM) have no jar to put the file in -->
+            <skipPoms>true</skipPoms>
+            <injectAllReactorProjects>false</injectAllReactorProjects>
+          </configuration>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -273,6 +307,20 @@
                 </requireProperty>
               </rules>
             </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Writes the build-info file into target/classes (configured in pluginManagement) -->
+      <plugin>
+        <groupId>io.github.git-commit-id</groupId>
+        <artifactId>git-commit-id-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>build-info</id>
+            <phase>initialize</phase>
+            <goals>
+              <goal>revision</goal>
+            </goals>
           </execution>
         </executions>
       </plugin>
